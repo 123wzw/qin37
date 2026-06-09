@@ -1,0 +1,125 @@
+version: '3.8'
+
+services:
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6379:6379"
+    command: redis-server --appendonly yes
+    volumes:
+      - redis_data:/data
+
+  postgres:
+    image: postgres:15-alpine
+    ports:
+      - "5432:5432"
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: order_db
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+
+  mysql:
+    image: mysql:8.0
+    ports:
+      - "3306:3306"
+    environment:
+      MYSQL_ROOT_PASSWORD: root
+      MYSQL_DATABASE: inventory_db
+    command: --default-authentication-plugin=mysql_native_password
+    volumes:
+      - mysql_data:/var/lib/mysql
+
+  mongodb:
+    image: mongo:6-jammy
+    ports:
+      - "27017:27017"
+    volumes:
+      - mongo_data:/data/db
+
+  order-service:
+    build:
+      context: ./order-service
+      dockerfile: Dockerfile
+    ports:
+      - "3001:3001"
+      - "50051:50051"
+    environment:
+      - PORT=3001
+      - GRPC_PORT=50051
+      - DB_HOST=postgres
+      - DB_PORT=5432
+      - DB_USER=postgres
+      - DB_PASSWORD=postgres
+      - DB_NAME=order_db
+    depends_on:
+      - postgres
+    restart: on-failure
+
+  inventory-service:
+    build:
+      context: ./inventory-service
+      dockerfile: Dockerfile
+    ports:
+      - "8081:8081"
+      - "50052:50052"
+    environment:
+      - HTTP_PORT=8081
+      - GRPC_PORT=50052
+      - DB_HOST=mysql
+      - DB_PORT=3306
+      - DB_USER=root
+      - DB_PASSWORD=root
+      - DB_NAME=inventory_db
+    depends_on:
+      - mysql
+    restart: on-failure
+
+  payment-service:
+    build:
+      context: ./payment-service
+      dockerfile: Dockerfile
+    ports:
+      - "8001:8001"
+      - "50053:50053"
+    environment:
+      - HTTP_PORT=8001
+      - GRPC_PORT=50053
+      - DB_HOST=mongodb
+      - DB_PORT=27017
+      - DB_NAME=payment_db
+      - MOCK_PAYMENT_FAIL=false
+    depends_on:
+      - mongodb
+    restart: on-failure
+
+  saga-orchestrator:
+    build:
+      context: ./saga-orchestrator
+      dockerfile: Dockerfile
+    ports:
+      - "3000:3000"
+    environment:
+      - HTTP_PORT=3000
+      - REDIS_HOST=redis
+      - REDIS_PORT=6379
+      - ORDER_SERVICE_HOST=order-service
+      - ORDER_SERVICE_GRPC_PORT=50051
+      - INVENTORY_SERVICE_HOST=inventory-service
+      - INVENTORY_SERVICE_GRPC_PORT=50052
+      - PAYMENT_SERVICE_HOST=payment-service
+      - PAYMENT_SERVICE_GRPC_PORT=50053
+      - RECOVERY_INTERVAL_MS=30000
+    depends_on:
+      - redis
+      - order-service
+      - inventory-service
+      - payment-service
+    restart: on-failure
+
+volumes:
+  redis_data:
+  postgres_data:
+  mysql_data:
+  mongo_data:

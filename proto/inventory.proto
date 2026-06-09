@@ -1,0 +1,42 @@
+syntax = "proto3";
+
+package inventory;
+
+service InventoryService {
+  rpc DeductStock(DeductStockRequest) returns (DeductStockResponse);
+  rpc RollbackStock(RollbackStockRequest) returns (RollbackStockResponse);
+  rpc GetStock(GetStockRequest) returns (GetStockResponse);
+}
+
+message DeductStockRequest {
+  string txn_id = 1;
+  string product_id = 2;
+  int32 quantity = 3;
+}
+
+message DeductStockResponse {
+  bool success = 1;
+  string message = 2;
+  int32 remaining_stock = 3;
+}
+
+message RollbackStockRequest {
+  string txn_id = 1;
+  string product_id = 2;
+  int32 quantity = 3;
+}
+
+message RollbackStockResponse {
+  bool success = 1;
+  string message = 2;
+}
+
+message GetStockRequest {
+  string product_id = 1;
+}
+
+message GetStockResponse {
+  bool success = 1;
+  string product_id = 2;
+  int32 stock = 3;
+}

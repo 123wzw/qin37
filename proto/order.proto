@@ -1,0 +1,49 @@
+syntax = "proto3";
+
+package order;
+
+service OrderService {
+  rpc CreateOrder(CreateOrderRequest) returns (CreateOrderResponse);
+  rpc CancelOrder(CancelOrderRequest) returns (CancelOrderResponse);
+  rpc GetOrder(GetOrderRequest) returns (GetOrderResponse);
+}
+
+message CreateOrderRequest {
+  string order_id = 1;
+  string user_id = 2;
+  string product_id = 3;
+  int32 quantity = 4;
+  double amount = 5;
+}
+
+message CreateOrderResponse {
+  bool success = 1;
+  string order_id = 2;
+  string status = 3;
+  string message = 4;
+}
+
+message CancelOrderRequest {
+  string order_id = 1;
+  string reason = 2;
+}
+
+message CancelOrderResponse {
+  bool success = 1;
+  string message = 2;
+}
+
+message GetOrderRequest {
+  string order_id = 1;
+}
+
+message GetOrderResponse {
+  bool success = 1;
+  string order_id = 2;
+  string user_id = 3;
+  string product_id = 4;
+  int32 quantity = 5;
+  double amount = 6;
+  string status = 7;
+  string created_at = 8;
+}
